@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#081226" />
+<title>CFB — Coinflip Pattern Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #071022; --bg2: #0c1a36; --card: #102347; --card2: #16305e;
+    --line: #2b4d8c; --blue: #38bdf8; --blue-deep: #2563eb;
+    --green: #22c55e; --green-bright: #4ade80;
+    --yellow: #facc15; --yellow-bright: #fde047;
+    --white: #f8fafc; --muted: #9fb6d9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; padding: 12px 10px 130px;
+    background: radial-gradient(circle at top, #123268 0%, var(--bg) 65%);
+    color: var(--white); font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
+    user-select: none;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: var(--green); color: #04210f; font-weight: 800; font-size: 13px;
+    padding: 8px 16px; border-radius: 999px; z-index: 100;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5); transition: transform .2s ease, opacity .2s ease;
+    opacity: 0; pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.warn { background: var(--yellow); color: #071022; }
+  #toast.danger { background: #ef4444; color: #fff; }
+
+  .ribbon-wrap { position: relative; margin-bottom: 8px; }
+  .ribbon {
+    display: inline-block; background: linear-gradient(90deg, var(--yellow), #f59e0b);
+    color: #071022; font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: 12px; padding: 6px 14px; border-radius: 6px; transform: rotate(-2deg);
+    box-shadow: 0 4px 0 #071022, 0 0 14px rgba(250,204,21,.45);
+    border: 2px solid var(--white); letter-spacing: .4px;
+  }
+
+  .header {
+    text-align: center; margin: 6px 0 10px; padding: 12px 10px;
+    background: linear-gradient(180deg, var(--card2), var(--card));
+    border: 2px solid var(--blue); border-radius: 14px;
+    box-shadow: 0 0 18px rgba(56,189,248,.22);
+  }
+  .header h1 {
+    margin: 0; font-family: 'Chakra Petch', sans-serif; font-size: 1.15rem;
+    color: var(--yellow); letter-spacing: 1px; text-transform: uppercase;
+    text-shadow: 0 2px 0 #000;
+  }
+  .header .sub-name {
+    font-family: 'Chakra Petch', sans-serif; font-size: .95rem;
+    color: var(--white); margin-top: 4px; font-weight: 700;
+  }
+  .header .badges {
+    display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+  }
+  .badge {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: #0a1933; color: var(--blue); border: 1px solid var(--blue);
+  }
+  .badge.y { color: var(--yellow); border-color: var(--yellow); }
+  .badge.g { color: var(--green-bright); border-color: var(--green); }
+
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .rule-box {
+    background: var(--white); color: #071022; border-radius: 10px; padding: 8px 6px;
+    text-align: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: 12px; border: 2px solid var(--blue); box-shadow: 0 3px 0 rgba(0,0,0,.5);
+  }
+  .rule-box.win-rule { border-color: var(--green); background: #ecfdf5; }
+  .rule-box.lose-rule { border-color: var(--yellow); background: #fefce8; }
+
+  .card {
+    background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+    padding: 14px 12px; margin-bottom: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.45);
+  }
+  .card-title {
+    text-align: center; font-family: 'Chakra Petch', sans-serif; font-size: 1.1rem;
+    font-weight: 700; letter-spacing: 1.4px; color: var(--white);
+    margin: 0 0 10px; text-transform: uppercase;
+  }
+
+  .pattern-hero {
+    background: linear-gradient(180deg, #f8fafc, #dbeafe); color: #071022;
+    border-radius: 12px; padding: 12px 8px; text-align: center;
+    border: 2px solid var(--blue); margin-bottom: 10px;
+  }
+  .pattern-examples {
+    font-family: 'Chakra Petch', sans-serif; font-size: 1.7rem; font-weight: 700;
+    letter-spacing: 3px; line-height: 1.15; color: #0f172a; word-break: break-all;
+  }
+  .pattern-examples .demo { color: var(--blue-deep); }
+  .pattern-examples .lose-demo { color: #b91c1c; }
+  .active-prefix {
+    margin-top: 6px; font-size: 12px; font-weight: 700; color: #1e3a8a;
+  }
+
+  .next-banner {
+    text-align: center; font-family: 'Chakra Petch', sans-serif; font-size: 1.2rem;
+    font-weight: 700; letter-spacing: 1px; padding: 10px 8px; border-radius: 12px;
+    margin: 8px 0; border: 2px solid; text-transform: uppercase;
+  }
+  .next-banner.win {
+    background: rgba(34,197,94,.18); border-color: var(--green-bright);
+    color: var(--green-bright); box-shadow: 0 0 16px rgba(34,197,94,.25);
+  }
+  .next-banner.lose {
+    background: rgba(250,204,21,.16); border-color: var(--yellow);
+    color: var(--yellow-bright); box-shadow: 0 0 16px rgba(250,204,21,.25);
+  }
+  .next-banner.streak-lose {
+    background: rgba(239,68,68,.22); border-color: #ef4444;
+    color: #fecaca; box-shadow: 0 0 18px rgba(239,68,68,.35);
+  }
+  .next-banner.wait {
+    background: rgba(56,189,248,.14); border-color: var(--blue); color: var(--blue);
+  }
+  .pred-meta {
+    text-align: center; font-size: 12px; color: var(--muted);
+    line-height: 1.45; margin-top: 4px;
+  }
+  .pred-meta strong { color: var(--white); }
+
+  .warn-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .warn-item {
+    padding: 8px 10px; border-radius: 9px; font-size: 12.5px;
+    font-weight: 700; line-height: 1.35; border: 1.5px solid;
+  }
+  .warn-item.danger { background: rgba(239,68,68,.2); border-color: #ef4444; color: #fecaca; }
+  .warn-item.warning { background: rgba(250,204,21,.16); border-color: var(--yellow); color: var(--yellow-bright); }
+  .warn-item.ok { background: rgba(34,197,94,.14); border-color: var(--green); color: var(--green-bright); }
+
+  .log-box {
+    background: #0a1730; border: 2px solid var(--line); border-radius: 12px;
+    padding: 8px; max-height: 190px; overflow-y: auto;
+    font-family: 'Chakra Petch', monospace; font-size: .95rem;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .log-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,.03);
+    font-weight: 700;
+  }
+  .log-row .idx { color: var(--muted); font-size: 11px; margin-right: 8px; }
+  .log-row.W { color: var(--green-bright); border-left: 4px solid var(--green); }
+  .log-row.L { color: var(--yellow-bright); border-left: 4px solid var(--yellow); }
+  .log-row.Q { color: var(--blue); border-left: 4px solid var(--blue); background: rgba(56,189,248,.1); }
+  .log-empty { color: var(--muted); font-size: 12px; text-align: center; padding: 8px; font-family: 'Inter', sans-serif; }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 10px; }
+  .stat {
+    background: #0a1730; border: 1px solid var(--line);
+    border-radius: 9px; padding: 6px; text-align: center;
+  }
+  .stat .num { font-family: 'Chakra Petch', sans-serif; font-size: 1.15rem; font-weight: 700; }
+  .stat .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .stat .num.g { color: var(--green-bright); }
+  .stat .num.y { color: var(--yellow-bright); }
+  .stat .num.b { color: var(--blue); }
+
+  .big-btns {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px 14px;
+    background: linear-gradient(180deg, rgba(7,16,34,.2), #071022 45%);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    max-width: 520px; margin: 0 auto; z-index: 20;
+    border-top: 1px solid rgba(56,189,248,.25);
+  }
+  .btn-win, .btn-lose {
+    border: none; border-radius: 14px; padding: 16px 8px;
+    font-family: 'Chakra Petch', sans-serif; font-size: 1.5rem; font-weight: 700;
+    letter-spacing: 2px; cursor: pointer; text-transform: uppercase;
+    transition: transform .08s ease; touch-action: manipulation;
+  }
+  .btn-win {
+    background: linear-gradient(180deg, var(--green-bright), #16a34a);
+    color: #04210f; box-shadow: 0 5px 0 #0b5d2a, 0 0 18px rgba(34,197,94,.45);
+    border: 2px solid #bbf7d0;
+  }
+  .btn-lose {
+    background: linear-gradient(180deg, var(--blue), #1d4ed8);
+    color: #ffffff; box-shadow: 0 5px 0 #172554, 0 0 18px rgba(56,189,248,.4);
+    border: 2px solid var(--yellow);
+  }
+  .btn-win:active, .btn-lose:active { transform: translateY(3px) scale(.98); }
+
+  .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .tool-btn {
+    background: var(--card2); color: var(--white); border: 1.5px solid var(--blue);
+    border-radius: 9px; padding: 9px 6px; font-weight: 700; font-size: 12px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .tool-btn:active { transform: scale(.97); }
+  .tool-btn.y { border-color: var(--yellow); color: var(--yellow-bright); }
+  .tool-btn.g { border-color: var(--green); color: var(--green-bright); }
+
+  .row-form { display: flex; gap: 6px; margin-top: 8px; }
+  input[type="text"], textarea {
+    width: 100%; padding: 9px 10px; border-radius: 9px; border: 1.5px solid var(--line);
+    background: #08152c; color: var(--white); font-family: monospace;
+    font-size: 13px; outline: none;
+  }
+  input[type="text"]:focus, textarea:focus { border-color: var(--blue); }
+  textarea { min-height: 68px; resize: vertical; }
+
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: 13px; padding: 4px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  th { color: var(--blue); }
+  .scroll { max-height: 165px; overflow-y: auto; }
+  .mono { font-family: 'Chakra Petch', monospace; font-weight: 700; letter-spacing: .5px; }
+  .disclaimer {
+    font-size: 11px; color: var(--muted); text-align: center;
+    margin-top: 6px; font-style: italic;
+  }
+</style>
+</head>
+<body>
+<div id="toast">Saved</div>
+<div class="wrap">
+
+  <div class="ribbon-wrap">
+    <div class="ribbon">Possible Pattern for next game lose win</div>
+  </div>
+
+  <div class="header">
+    <h1>CFB • PLAYER 1 GAME</h1>
+    <div class="sub-name">MIKAYELLA8 • HELLO PROJECT</div>
+    <div class="badges">
+      <span class="badge b" id="sessionBadge">Session: 1</span>
+      <span class="badge y" id="flipBadge">Logs: 0</span>
+      <span class="badge g" id="dbBadge">DB: Local</span>
+    </div>
+  </div>
+
+  <div class="rules">
+    <div class="rule-box lose-rule">LOSE = BET 1K</div>
+    <div class="rule-box win-rule">WIN = BET ANY AMOUNT</div>
+  </div>
+
+  <!-- POSSIBLE PATTERN -->
+  <div class="card">
+    <div class="card-title">Possible Pattern</div>
+    <div class="pattern-hero">
+      <div class="pattern-examples" id="heroExamples">WLWL<br><span class="demo">WLW</span></div>
+      <div class="active-prefix" id="activePrefix">Last prefix: —</div>
+    </div>
+    <div id="predictionBox"></div>
+    <div class="disclaimer">Win or Lose Predictor — not guaranteed; depends on your log and pattern.</div>
+  </div>
+
+  <!-- RECORD LOG -->
+  <div class="card">
+    <div class="card-title">Record Log</div>
+    <div class="log-box" id="currentHistory"></div>
+    <div class="stats">
+      <div class="stat"><div class="num g" id="statWins">0</div><div class="lbl">Wins</div></div>
+      <div class="stat"><div class="num y" id="statLosses">0</div><div class="lbl">Losses</div></div>
+      <div class="stat"><div class="num b" id="statLLL">0</div><div class="lbl">LLL</div></div>
+    </div>
+
+    <div class="tools-grid">
+      <button class="tool-btn y" onclick="newGame()">🔄 New Game</button>
+      <button class="tool-btn" onclick="undoLast()">↩️ Undo Last</button>
+      <button class="tool-btn g" onclick="syncCloud()">☁️ Sync DB</button>
+    </div>
+
+    <div class="row-form">
+      <input id="rowInput" type="text" placeholder="Quick row e.g. WWWWWL or WL" autocomplete="off" />
+      <button class="tool-btn" onclick="submitRow()">Add Row</button>
+    </div>
+
+    <details>
+      <summary>📥 Import / Load My Photo Sheet / Backup</summary>
+      <p class="disclaimer" style="text-align:left;">Space/newline separated. Use Q or NEW for Quit/New Game.</p>
+      <textarea id="importBox" placeholder="WWL WWL LWW WWW Q ... WWWWWLL ..."></textarea>
+      <div class="tools-grid" style="grid-template-columns:1fr 1fr;">
+        <button class="tool-btn g" onclick="importRows()">Import Rows</button>
+        <button class="tool-btn y" onclick="loadMySheet()">Load Photo Sheet</button>
+        <button class="tool-btn" onclick="exportJSON()">⬇️ Backup</button>
+        <button class="tool-btn" style="border-color:#ef4444;color:#fecaca;" onclick="clearAll()">🗑️ Clear All</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>☁️ Cloud DB Setup (Supabase Permanent DB — Optional)</summary>
+      <p class="disclaimer" style="text-align:left;">
+        Supabase → Table <span class="mono">flips</span>: <span class="mono">id</span> int8 identity PK,
+        <span class="mono">result</span> text, <span class="mono">created_at</span> timestamptz default now().
+        Allow anon select/insert/delete for personal use.
+      </p>
+      <input id="sbUrl" type="text" placeholder="https://xxxx.supabase.co" style="margin-bottom:6px;" />
+      <input id="sbKey" type="text" placeholder="Supabase anon public key" style="margin-bottom:6px;" />
+      <div class="tools-grid" style="grid-template-columns:1fr 1fr;">
+        <button class="tool-btn" onclick="saveCloudConfig()">Save Cloud Config</button>
+        <button class="tool-btn g" onclick="syncCloud()">Sync Now</button>
+      </div>
+      <div class="disclaimer" id="cloudStatus" style="margin-top:6px;"></div>
+    </details>
+  </div>
+
+  <!-- LLL + Pattern Tables -->
+  <div class="card">
+    <div class="card-title">LLL Warning & Pattern Stats</div>
+    <div id="llStatus"></div>
+
+    <details open>
+      <summary>🔥 5-WL / W-Streak Patterns (WWWWWL / WWWWW → LOSE)</summary>
+      <div class="scroll">
+        <table id="fiveTable">
+          <thead><tr><th>Pattern / Streak</th><th>Count</th><th>Next</th><th>Flag</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+
+    <details>
+      <summary>📊 4-WL Patterns (WWLL, WLWL...)</summary>
+      <div class="scroll">
+        <table id="fourTable">
+          <thead><tr><th>Pattern</th><th>Count</th><th>Flag</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+
+    <details>
+      <summary>📊 3-WL Patterns (LWL, LLW...)</summary>
+      <div class="scroll">
+        <table id="threeTable">
+          <thead><tr><th>Pattern</th><th>Count</th><th>Flag</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+
+    <details>
+      <summary>🕒 Recent Events</summary>
+      <div id="recentEvents" style="padding:6px; word-break:break-all; font-family:monospace; font-weight:700;"></div>
+    </details>
+  </div>
+
+</div>
+
+<div class="big-btns">
+  <button class="btn-win" onclick="addInput('W')">WIN</button>
+  <button class="btn-lose" onclick="addInput('L')">LOSE</button>
+</div>
+
+<script>
+const LS_KEY = "mc_coinflip_events_v1";
+const LS_CLOUD = "mc_coinflip_cloud_v1";
+let events = []; // [{result:'W'|'L'|'Q', created_at}]
+let memFallback = false;
+let cloud = { url: "", key: "" };
+let toastTimer = null;
+
+function vibrate(pattern = 35) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch(e) {}
+}
+
+function showToast(msg, type = "ok") {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = "show" + (type === "warn" ? " warn" : type === "danger" ? " danger" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ""; }, 1500);
+}
+
+function safeGet(key) {
+  try { return localStorage.getItem(key); } catch(e) { memFallback = true; return null; }
+}
+function safeSet(key, val) {
+  try { localStorage.setItem(key, val); return true; } catch(e) { memFallback = true; return false; }
+}
+
+function loadLocal() {
+  try {
+    const raw = safeGet(LS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    events = Array.isArray(parsed) ? parsed : [];
+  } catch(e) { events = []; }
+
+  try {
+    const rawC = safeGet(LS_CLOUD);
+    const c = rawC ? JSON.parse(rawC) : {};
+    cloud.url = (c.url || "").trim();
+    cloud.key = (c.key || "").trim();
+  } catch(e) {}
+
+  const u = document.getElementById('sbUrl');
+  const k = document.getElementById('sbKey');
+  if (u) u.value = cloud.url;
+  if (k) k.value = cloud.key;
+}
+function saveLocal() {
+  const ok = safeSet(LS_KEY, JSON.stringify(events));
+  if (!ok) memFallback = true;
+}
+
+// ---------------- PATTERN HELPERS ----------------
+function countSub(pat, text) {
+  if (!pat || !text || pat.length > text.length) return 0;
+  let c = 0;
+  for (let i = 0; i <= text.length - pat.length; i++) {
+    if (text.slice(i, i + pat.length) === pat) c++;
+  }
+  return c;
+}
+
+function getTrailingWStreak(str) {
+  const m = str.match(/W+$/);
+  return m ? m[0].length : 0;
+}
+
+function buildWarnings(prefix, predicted, session, full, isStreak = false) {
+  const warnings = [];
+  const finalPat = prefix + predicted;
+  const lllSess = countSub("LLL", session);
+  const lllAll = countSub("LLL", full);
+  const llwAll = countSub("LLW", full);
+
+  if (isStreak && predicted === "L") {
+    warnings.push({
+      level: "danger",
+      text: `🚨 GUARANTEED LOSE RULE: ${prefix} streak → next is L (LOSE)! BET 1K ON LOSE.`
+    });
+  }
+
+  if (predicted === "TIE") {
+    if (prefix.endsWith("L")) {
+      warnings.push({level:"warning", text:"⚠️ 50/50 TIE. Next L creates 'LL' streak — LLL risk."});
+    }
+    return warnings;
+  }
+
+  if (predicted === "L" && finalPat.endsWith("LLL")) {
+    warnings.push({level:"danger", text:`🚨 DANGER: '${finalPat}' creates LLL! (LLL seen: session=${lllSess}, all-time=${lllAll})`});
+  } else if (prefix.endsWith("LL") && predicted === "W") {
+    if (lllAll > 0 || lllSess > 0) {
+      warnings.push({level:"warning", text:`⚠️ WARNING: Pattern says W → '${finalPat}', BUT LLL is possible! (LLL seen: session=${lllSess}, all-time=${lllAll})`});
+    } else {
+      warnings.push({level:"ok", text:`✅ No LLL in log yet. '${finalPat}' safe so far (LLW=${llwAll}, LLL=0), but streak risk remains.`});
+    }
+  }
+
+  if (predicted === "L" && finalPat.endsWith("LL") && !finalPat.endsWith("LLL")) {
+    if (lllAll > 0) {
+      warnings.push({level:"warning", text:`⚠️ You'll have 'LL' streak. LLL occurred ${lllAll}x before — next flip risky.`});
+    }
+  }
+  return warnings;
+}
+
+function actionText(predicted) {
+  if (predicted === "W") return "WIN → BET ANY AMOUNT";
+  if (predicted === "L") return "LOSE → BET 1K TO SECURE";
+  return "50/50 TIE — RISKY, WAIT OR SMALL BET";
+}
+
+function predictNext(session, full) {
+  if (session.length < 2) {
+    return { found: false, message: "Need at least 2 results in current session." };
+  }
+
+  // 0) 5+ W-STREAK RULE (WWWWW -> L / WWWWWLL)
+  const wStreak = getTrailingWStreak(session);
+  if (wStreak >= 5) {
+    const prefix = "W".repeat(wStreak);
+    const nextW = prefix + "W";
+    const nextL = prefix + "L";
+    const nextLL = prefix + "LL";
+
+    const wS = countSub(nextW, session), lS = countSub(nextL, session);
+    const wF = countSub(nextW, full), lF = countSub(nextL, full);
+
+    let w, l, source;
+    if (wS + lS > 0) { w = wS; l = lS; source = "SESSION"; }
+    else { w = wF; l = lF; source = "ALL-TIME"; }
+
+    if (w + l > 0) {
+      if (l > w || (l > 0 && w === 0)) {
+        const conf = Math.round(l / (w + l) * 100);
+        return {
+          found: true,
+          pattern_length: wStreak + 1,
+          prefix,
+          predicted: "L",
+          complete_pattern: nextL,
+          confidence: conf,
+          counts: { W: w, L: l },
+          source,
+          is_streak: true,
+          warnings: buildWarnings(prefix, "L", session, full, true),
+          action: actionText("L"),
+          note: `After ${prefix}, next is LOSE (${nextL}${countSub(nextLL, full) ? ' / ' + nextLL : ''})`
+        };
+      } else if (w > l) {
+        const conf = Math.round(w / (w + l) * 100);
+        return {
+          found: true,
+          pattern_length: wStreak + 1,
+          prefix,
+          predicted: "W",
+          complete_pattern: nextW,
+          confidence: conf,
+          counts: { W: w, L: l },
+          source,
+          is_streak: true,
+          warnings: buildWarnings(prefix, "W", session, full, true),
+          action: actionText("W"),
+          note: `After ${prefix}, next is WIN (${nextW})`
+        };
+      }
+    }
+  }
+
+  let tie5 = null;
+
+  // 1) 5-WL PATTERN (last 4 -> 5th)
+  if (session.length >= 4) {
+    const prefix4 = session.slice(-4);
+    const patW = prefix4 + "W";
+    const patL = prefix4 + "L";
+    const wS = countSub(patW, session), lS = countSub(patL, session);
+    const wF = countSub(patW, full), lF = countSub(patL, full);
+
+    let w, l, source;
+    if (wS + lS > 0) { w = wS; l = lS; source = "SESSION"; }
+    else { w = wF; l = lF; source = "ALL-TIME"; }
+
+    if (w + l > 0 && w !== l) {
+      const predicted = w > l ? "W" : "L";
+      const chosen = predicted === "W" ? patW : patL;
+      const conf = Math.round(Math.max(w, l) / (w + l) * 100);
+      return {
+        found: true, pattern_length: 5, prefix: prefix4, predicted,
+        complete_pattern: chosen, confidence: conf, counts: { W: w, L: l },
+        source, is_streak: false,
+        warnings: buildWarnings(prefix4, predicted, session, full, false),
+        action: actionText(predicted)
+      };
+    } else if (w + l > 0 && w === l) {
+      tie5 = { prefix: prefix4, w, l, source };
+    }
+  }
+
+  let tie4 = null;
+
+  // 2) 4-WL PATTERN (last 3 -> 4th)
+  if (session.length >= 3) {
+    const prefix = session.slice(-3);
+    const patW = prefix + "W";
+    const patL = prefix + "L";
+    const wS = countSub(patW, session), lS = countSub(patL, session);
+    const wF = countSub(patW, full), lF = countSub(patL, full);
+
+    let w, l, source;
+    if (wS + lS > 0) { w = wS; l = lS; source = "SESSION"; }
+    else { w = wF; l = lF; source = "ALL-TIME"; }
+
+    if (w + l > 0 && w !== l) {
+      const predicted = w > l ? "W" : "L";
+      const chosen = predicted === "W" ? patW : patL;
+      const conf = Math.round(Math.max(w, l) / (w + l) * 100);
+      const warns = buildWarnings(prefix, predicted, session, full, false);
+      if (tie5) warns.unshift({level:"warning", text:`⚠️ 5-WL '${tie5.prefix}' was TIE (${tie5.w}W / ${tie5.l}L). Using 4-WL fallback.`});
+      return {
+        found: true, pattern_length: 4, prefix, predicted,
+        complete_pattern: chosen, confidence: conf, counts: { W: w, L: l },
+        source, is_streak: false, warnings: warns, action: actionText(predicted)
+      };
+    } else if (w + l > 0 && w === l) {
+      tie4 = { prefix, w, l, source };
+    }
+  }
+
+  // 3) 3-WL PATTERN (last 2 -> 3rd)
+  const prefix2 = session.slice(-2);
+  const patW3 = prefix2 + "W";
+  const patL3 = prefix2 + "L";
+  const wS3 = countSub(patW3, session), lS3 = countSub(patL3, session);
+  const wF3 = countSub(patW3, full), lF3 = countSub(patL3, full);
+
+  let w3, l3, source3;
+  if (wS3 + lS3 > 0) { w3 = wS3; l3 = lS3; source3 = "SESSION"; }
+  else { w3 = wF3; l3 = lF3; source3 = "ALL-TIME"; }
+
+  if (w3 + l3 > 0) {
+    let predicted = "TIE";
+    if (w3 > l3) predicted = "W";
+    else if (l3 > w3) predicted = "L";
+    const warnings = buildWarnings(prefix2, predicted, session, full, false);
+    if (tie5) warnings.unshift({level:"warning", text:`⚠️ 5-WL '${tie5.prefix}' was TIE. Using 3-WL fallback.`});
+    if (tie4) warnings.unshift({level:"warning", text:`⚠️ 4-WL '${tie4.prefix}' was TIE (${tie4.w}W / ${tie4.l}L). Using 3-WL fallback.`});
+    const chosen = predicted === "W" ? patW3 : (predicted === "L" ? patL3 : "???");
+    const conf = predicted === "TIE" ? 50 : Math.round(Math.max(w3, l3) / (w3 + l3) * 100);
+    return {
+      found: true, pattern_length: 3, prefix: prefix2, predicted,
+      complete_pattern: chosen, confidence: conf, counts: { W: w3, L: l3 },
+      source: source3, is_streak: false, warnings, action: actionText(predicted)
+    };
+  }
+
+  if (tie4) {
+    return {
+      found: true, pattern_length: 4, prefix: tie4.prefix, predicted: "TIE",
+      complete_pattern: "???", confidence: 50, counts: { W: tie4.w, L: tie4.l },
+      source: tie4.source, warnings: buildWarnings(tie4.prefix, "TIE", session, full, false),
+      action: actionText("TIE")
+    };
+  }
+
+  return { found: false, message: "No matching 5/4/3-WL pattern found yet." };
+}
+
+// ---------------- STATE & RENDER ----------------
+function computeState() {
+  const raw = events.map(e => e.result).join("");
+  const full = raw.replace(/[^WL]/g, "");
+  const sessions = raw.split("Q");
+  const currentSession = sessions[sessions.length - 1] || "";
+  const sessionCount = full ? sessions.length : 1;
+  const prediction = predictNext(currentSession, full);
+
+  // 5-WL / W-streak list
+  const fiveList = [];
+  for (let streakLen = 5; streakLen <= 10; streakLen++) {
+    const prefix = "W".repeat(streakLen);
+    const cW = countSub(prefix + "W", full);
+    const cL = countSub(prefix + "L", full);
+    const cLL = countSub(prefix + "LL", full);
+    if (cW + cL + cLL > 0) {
+      const next = cL > cW ? "L (LOSE)" : (cW > cL ? "W" : "TIE");
+      const flag = next.startsWith("L") ? "🚨 GUARANTEED LOSE" : "✅ WIN";
+      fiveList.push({
+        pattern: `${prefix} → ${next.startsWith("L") ? "L" : "W"}`,
+        count: cW + cL,
+        next: `${prefix}L=${cL} | ${prefix}W=${cW}${cLL ? ` | ${prefix}LL=${cLL}` : ""}`,
+        flag
+      });
+    }
+  }
+  const fiveCounts = {};
+  for (let i = 0; i <= full.length - 5; i++) {
+    const p = full.slice(i, i + 5);
+    fiveCounts[p] = (fiveCounts[p] || 0) + 1;
+  }
+  for (const [pat, c] of Object.entries(fiveCounts)) {
+    const flag = pat.endsWith("LLL") ? "🚨 LLL DANGER" : (pat === "WWWWL" ? "🔥 5W→L" : (pat.includes("LL") ? "⚠️ LL" : ""));
+    if (!fiveList.some(x => x.pattern === pat)) {
+      fiveList.push({ pattern: pat, count: c, next: pat.slice(-1) === "L" ? "LOSE" : "WIN", flag });
+    }
+  }
+  fiveList.sort((a, b) => b.count - a.count);
+
+  const fourCounts = {};
+  for (let i = 0; i <= full.length - 4; i++) {
+    const p = full.slice(i, i + 4);
+    fourCounts[p] = (fourCounts[p] || 0) + 1;
+  }
+  const fourWL = Object.entries(fourCounts)
+    .sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))
+    .map(([pat,c]) => ({pattern:pat, count:c, flag: pat.includes("LLL") ? "⚠️ HAS LLL" : ""}));
+
+  const threeCounts = {};
+  for (let i = 0; i <= full.length - 3; i++) {
+    const p = full.slice(i, i + 3);
+    threeCounts[p] = (threeCounts[p] || 0) + 1;
+  }
+  const threeWL = Object.entries(threeCounts)
+    .sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))
+    .map(([pat,c]) => ({
+      pattern:pat, count:c,
+      flag: pat === "LLL" ? "🚨 LLL DANGER" : (pat === "LLW" ? "⚠️ LLL possible" : "")
+    }));
+
+  return {
+    current_session: currentSession,
+    full_history: full,
+    session_count: sessionCount,
+    total_flips: full.length,
+    total_wins: (full.match(/W/g)||[]).length,
+    total_losses: (full.match(/L/g)||[]).length,
+    prediction,
+    five_wl: fiveList,
+    four_wl: fourWL,
+    three_wl: threeWL,
+    ll_stats: { llw: countSub("LLW", full), lll: countSub("LLL", full) },
+    recent_events: events.slice(-50)
+  };
+}
+
+function render() {
+  const data = computeState();
+
+  document.getElementById('sessionBadge').textContent = `Session: ${data.session_count}`;
+  document.getElementById('flipBadge').textContent = `Logs: ${data.total_flips}`;
+  document.getElementById('dbBadge').textContent = memFallback
+    ? "DB: Memory"
+    : (cloud.url ? "DB: Cloud+Local" : "DB: Local");
+
+  document.getElementById('statWins').textContent = data.total_wins;
+  document.getElementById('statLosses').textContent = data.total_losses;
+  document.getElementById('statLLL').textContent = data.ll_stats.lll;
+
+  // Record log (newest at top, numbered)
+  const hist = document.getElementById('currentHistory');
+  if (data.current_session) {
+    const chars = [...data.current_session];
+    hist.innerHTML = chars.map((c, i) => {
+      const n = i + 1;
+      const label = c === 'W' ? 'WIN' : (c === 'L' ? 'LOSE' : 'NEW GAME');
+      return `<div class="log-row ${c}"><span><span class="idx">#${n}</span>${label}</span><span>${c}</span></div>`;
+    }).reverse().join('');
+  } else {
+    hist.innerHTML = `<div class="log-empty">No logs in this session yet.<br>Tap WIN or LOSE below to record.</div>`;
+  }
+
+  // Prediction
+  const p = data.prediction;
+  const prefixEl = document.getElementById('activePrefix');
+  const heroEl = document.getElementById('heroExamples');
+  const pBox = document.getElementById('predictionBox');
+
+  if (!p || !p.found) {
+    prefixEl.textContent = "Last prefix: —";
+    heroEl.innerHTML = `WLWL<br><span class="demo">WLW</span>`;
+    pBox.innerHTML = `
+      <div class="next-banner wait">WAITING FOR LOG</div>
+      <div class="pred-meta">${p ? p.message : 'Need more history.'}</div>
+    `;
+  } else {
+    prefixEl.textContent = p.is_streak
+      ? `🔥 W-Streak Hit: ${p.prefix}`
+      : `Last ${p.pattern_length - 1}-WL prefix: ${p.prefix}`;
+
+    if (p.is_streak) {
+      heroEl.innerHTML = `${p.prefix}<br><span class="lose-demo">→ ${p.predicted} (${p.predicted === 'L' ? 'LOSE' : 'WIN'})</span>`;
+    } else {
+      heroEl.innerHTML = `${p.complete_pattern}<br><span class="demo">${p.prefix} → ${p.predicted}</span>`;
+    }
+
+    const cls = p.is_streak && p.predicted === "L"
+      ? "streak-lose"
+      : (p.predicted === 'W' ? 'win' : (p.predicted === 'L' ? 'lose' : 'wait'));
+
+    const label = p.predicted === 'W'
+      ? 'NEXT IS WIN'
+      : (p.predicted === 'L'
+        ? (p.is_streak ? '🚨 NEXT IS LOSE (GUARANTEED)' : 'NEXT IS LOSE')
+        : 'NEXT IS 50/50 TIE');
+
+    const warningsHtml = (p.warnings && p.warnings.length)
+      ? `<div class="warn-list">${p.warnings.map(w => `<div class="warn-item ${w.level}">${w.text}</div>`).join('')}</div>`
+      : '';
+
+    pBox.innerHTML = `
+      <div class="next-banner ${cls}">${label}</div>
+      <div class="pred-meta">
+        ${p.is_streak ? `🔥 5+ W-Streak Rule` : `${p.pattern_length}-WL Pattern`} •
+        Completes <span class="mono">${p.complete_pattern}</span> (${p.confidence}%)<br>
+        ${p.prefix}W=<strong>${p.counts.W}x</strong> | ${p.prefix}L=<strong>${p.counts.L}x</strong> (${p.source})<br>
+        ⚡ <strong>${p.action}</strong>
+        ${p.note ? `<br>📌 ${p.note}` : ''}
+      </div>
+      ${warningsHtml}
+    `;
+
+    if (p.warnings && p.warnings.some(w => w.level === "danger")) {
+      vibrate([90, 50, 90]);
+    }
+  }
+
+  // LLL status
+  document.getElementById('llStatus').innerHTML = `
+    <div class="pred-meta" style="text-align:left; margin-bottom:6px;">
+      <span class="mono">LLW</span> (LL → W): <strong>${data.ll_stats.llw}</strong> &nbsp;|&nbsp;
+      <span class="mono">LLL</span> (LL → L): <strong>${data.ll_stats.lll}</strong>
+    </div>
+    ${data.ll_stats.lll > 0
+      ? `<div class="warn-item warning">⚠️ LLL exists (${data.ll_stats.lll}x). Warning triggers on LL → W predictions.</div>`
+      : `<div class="warn-item ok">✅ No LLL in log yet.</div>`}
+  `;
+
+  // Tables
+  document.querySelector('#fiveTable tbody').innerHTML = data.five_wl.length
+    ? data.five_wl.slice(0, 25).map(r =>
+        `<tr><td class="mono">${r.pattern}</td><td>${r.count}x</td><td>${r.next}</td><td>${r.flag}</td></tr>`
+      ).join('')
+    : `<tr><td colspan="4" class="log-empty">No 5-WL / W-streak patterns yet.</td></tr>`;
+
+  document.querySelector('#fourTable tbody').innerHTML = data.four_wl.length
+    ? data.four_wl.map(r => `<tr><td class="mono">${r.pattern}</td><td>${r.count}x</td><td>${r.flag}</td></tr>`).join('')
+    : `<tr><td colspan="3" class="log-empty">No 4-WL patterns yet.</td></tr>`;
+
+  document.querySelector('#threeTable tbody').innerHTML = data.three_wl.length
+    ? data.three_wl.map(r => `<tr><td class="mono">${r.pattern}</td><td>${r.count}x</td><td>${r.flag}</td></tr>`).join('')
+    : `<tr><td colspan="3" class="log-empty">No 3-WL patterns yet.</td></tr>`;
+
+  document.getElementById('recentEvents').innerHTML = data.recent_events.map(ev =>
+    `<span style="color:${ev.result==='W'?'var(--green-bright)':ev.result==='L'?'var(--yellow-bright)':'var(--blue)'}">${ev.result}</span>`
+  ).join(' ') || '<span class="log-empty">No events yet.</span>';
+}
+
+// ---------------- ACTIONS ----------------
+function pushLocal(result) {
+  events.push({ result, created_at: new Date().toISOString() });
+  saveLocal();
+}
+
+function appendChar(ch) {
+  if (ch === "W" || ch === "L") { pushLocal(ch); return true; }
+  if (ch === "Q") {
+    const raw = events.map(e => e.result).join("");
+    const cur = raw.split("Q").pop();
+    if (cur) { pushLocal("Q"); return true; }
+  }
+  return false;
+}
+
+function addInput(str) {
+  vibrate(35);
+  const chars = str.toUpperCase().replace(/[^WLQ]/g, "");
+  if (!chars) return;
+  const added = [];
+  for (const c of chars) if (appendChar(c)) added.push(c);
+  if (!added.length) return;
+
+  render();
+  showToast(`Recorded: ${added.join("")} (${events.filter(e=>e.result!=='Q').length} total)`);
+
+  if (cloud.url && cloud.key) cloudInsertLocalNew(added);
+}
+
+function submitRow() {
+  const el = document.getElementById('rowInput');
+  const v = el.value.trim();
+  if (!v) return;
+  addInput(v);
+  el.value = '';
+  el.blur();
+}
+
+function newGame() {
+  vibrate(50);
+  const raw = events.map(e => e.result).join("");
+  const cur = raw.split("Q").pop();
+  if (!cur) {
+    showToast("Session already empty", "warn");
+    return;
+  }
+  pushLocal("Q");
+  render();
+  showToast("Started NEW GAME (Q)");
+  if (cloud.url && cloud.key) cloudInsertLocalNew(["Q"]);
+}
+
+function undoLast() {
+  vibrate(40);
+  if (!events.length) {
+    showToast("Nothing to undo", "warn");
+    return;
+  }
+  const removed = events.pop();
+  saveLocal();
+  render();
+  showToast(`Undo: removed ${removed.result}`);
+  if (cloud.url && cloud.key) cloudDeleteLast();
+}
+
+function importRows() {
+  const box = document.getElementById('importBox');
+  const txt = box.value.toUpperCase().replace(/QUIT|NEW/g, 'Q');
+  const tokens = txt.match(/[WLQ]+/g) || [];
+  const added = [];
+  for (const tok of tokens) {
+    for (const c of tok) if (appendChar(c)) added.push(c);
+  }
+  box.value = '';
+  if (!added.length) {
+    showToast("No valid W/L/Q found", "warn");
+    return;
+  }
+  render();
+  showToast(`Imported ${added.length} results`);
+  if (cloud.url && cloud.key) cloudInsertLocalNew(added);
+}
+
+function loadMySheet() {
+  const sheet = `WWL WWL LWW WWW Q
+LLW WLL LWL WWL WWW LWW WWL WLW
+LLL LWL LWL WWW WLW LWW WLW LLW WWL WLL Q
+WLW LWW WLW
+Q
+WL WL WW LL WW WW WL L WW WL LL LW LW LW LW WW LLW LL LW WW Q
+L W W W L W L W W W W W W W`;
+  document.getElementById('importBox').value = sheet;
+  importRows();
+}
+
+function clearAll() {
+  if (!confirm("Clear ALL history? This cannot be undone.")) return;
+  events = [];
+  saveLocal();
+  render();
+  showToast("Cleared all history", "warn");
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(events, null, 2)], {type:"application/json"});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "coinflip-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast("Backup downloaded");
+}
+
+// ---------------- CLOUD (SUPABASE REST — OPTIONAL) ----------------
+function saveCloudConfig() {
+  cloud.url = document.getElementById('sbUrl').value.trim().replace(/\/$/,'');
+  cloud.key = document.getElementById('sbKey').value.trim();
+  safeSet(LS_CLOUD, JSON.stringify(cloud));
+  document.getElementById('cloudStatus').textContent = cloud.url ? "Saved. Tap Sync Now." : "Cleared cloud config.";
+  render();
+}
+
+async function sbFetch(path, opts={}) {
+  const headers = {
+    "apikey": cloud.key,
+    "Authorization": `Bearer ${cloud.key}`,
+    "Content-Type": "application/json",
+    ...(opts.headers || {})
+  };
+  const res = await fetch(cloud.url + path, {...opts, headers});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+}
+
+async function cloudInsertLocalNew(chars) {
+  if (!chars.length) return;
+  try {
+    const rows = chars.map(c => ({result: c}));
+    await sbFetch("/rest/v1/flips", {method:"POST", body: JSON.stringify(rows)});
+    document.getElementById('cloudStatus').textContent = `☁️ Synced ${chars.length} new result(s).`;
+  } catch(e) {
+    document.getElementById('cloudStatus').textContent = `☁️ Sync error: ${e.message}`;
+  }
+}
+
+async function cloudDeleteLast() {
+  try {
+    const res = await sbFetch("/rest/v1/flips?select=id&order=id.desc&limit=1");
+    const rows = await res.json();
+    if (rows && rows[0]) {
+      await sbFetch(`/rest/v1/flips?id=eq.${rows[0].id}`, {method:"DELETE"});
+      document.getElementById('cloudStatus').textContent = "☁️ Deleted last from cloud.";
+    }
+  } catch(e) {
+    document.getElementById('cloudStatus').textContent = `☁️ Delete error: ${e.message}`;
+  }
+}
+
+async function syncCloud() {
+  if (!cloud.url || !cloud.key) {
+    document.getElementById('cloudStatus').textContent = "Enter Supabase URL & key first. (Local storage still works!)";
+    showToast("Local DB is active", "warn");
+    return;
+  }
+  try {
+    const res = await sbFetch("/rest/v1/flips?select=result,created_at&order=id.asc");
+    const cloudRows = await res.json();
+    if (Array.isArray(cloudRows) && cloudRows.length >= events.length) {
+      events = cloudRows.map(r => ({result: r.result, created_at: r.created_at}));
+      saveLocal();
+      document.getElementById('cloudStatus').textContent = `☁️ Pulled ${events.length} rows from cloud.`;
+    } else {
+      if (events.length) {
+        const rows = events.map(e => ({result: e.result, created_at: e.created_at}));
+        await sbFetch("/rest/v1/flips", {method:"POST", body: JSON.stringify(rows)});
+      }
+      document.getElementById('cloudStatus').textContent = `☁️ Pushed ${events.length} local rows to cloud.`;
+    }
+    render();
+    showToast("Cloud sync done");
+  } catch(e) {
+    document.getElementById('cloudStatus').textContent = `☁️ Sync error: ${e.message}`;
+  }
+}
+
+document.getElementById('rowInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitRow();
+});
+
+loadLocal();
+render();
+</script>
+</body>
+</html>
