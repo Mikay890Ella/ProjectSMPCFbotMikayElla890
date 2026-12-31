@@ -1,0 +1,9 @@
+{
+  "name": "CFB Coinflip Pattern Bot",
+  "short_name": "CFB Bot",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#071022",
+  "theme_color": "#081226",
+  "icons": []
+}
